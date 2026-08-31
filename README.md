@@ -11,6 +11,8 @@ any technical PDF you point it at.
   `BAAI/bge-small-en-v1.5` locally (free, CPU-only, no API key, no PyTorch)
 - **Optional generation**: a local [Ollama](https://ollama.com) model
   (`llama3.2:3b` by default) — also free, also no API key
+- **UI**: a minimal React (Vite) frontend in `frontend/` for ingesting,
+  querying, and asking — see [Web UI](#web-ui)
 
 ## Getting a spec PDF
 
@@ -26,12 +28,15 @@ after publication. Drop the PDF into `data/pdfs/`.
 docker compose up --build -d
 ```
 
-This starts three containers: `db` (Postgres + pgvector), `api` (FastAPI),
-and `ollama` (local model runtime). Wait for `db` to report healthy, then:
+This starts four containers: `db` (Postgres + pgvector), `api` (FastAPI),
+`ollama` (local model runtime), and `web` (the React UI, served by nginx).
+Wait for `db` to report healthy, then:
 
 ```bash
 curl http://localhost:8000/health
 ```
+
+Or just open <http://localhost:5173> for the UI.
 
 ### Ingest a PDF
 
@@ -89,6 +94,28 @@ working regardless.
 - `GET /documents` — list ingested documents and their chunk counts
 - `DELETE /documents/{id}` — remove a document and its chunks
 
+## Web UI
+
+A minimal React (Vite, plain JS) frontend lives in `frontend/` — it covers
+everything the API does: ingest a path, list/delete documents, and run
+`/query` or `/ask` from a browser.
+
+**Via Docker Compose** (already included in the quickstart above): open
+<http://localhost:5173> (or `$WEB_PORT`) once `docker compose up` is running.
+
+**Standalone, for frontend development:**
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Opens on <http://localhost:5173> and talks to the API at
+`VITE_API_BASE_URL` (see `frontend/.env.example`; defaults to
+`http://localhost:8000`, so it needs the `api` container — or a locally
+run one — already up).
+
 ## Configuration
 
 Environment variables (see `.env.example`; `docker-compose.yml` sets the
@@ -102,6 +129,7 @@ in-container values directly):
 | `PDF_DIR` | `data/pdfs` | Informational; ingest paths are passed explicitly |
 | `OLLAMA_BASE_URL` | `http://localhost:11434` | `http://ollama:11434` inside Docker Compose |
 | `OLLAMA_MODEL` | `llama3.2:3b` | Must be pulled once via `ollama pull` |
+| `DB_PORT` / `OLLAMA_PORT` / `API_PORT` / `WEB_PORT` | `5432` / `11434` / `8000` / `5173` | Host-side port overrides for `docker compose up`, in case of local collisions |
 
 ## Performance notes
 

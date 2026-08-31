@@ -40,6 +40,16 @@ services:
     volumes:
       - ./data:/app/data
 
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: http://localhost:${API_PORT:-8000}
+    ports:
+      - "${WEB_PORT:-5173}:80"
+    depends_on:
+      - api
+
 volumes:
   pgdata:
   ollama_data:
