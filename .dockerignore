@@ -1,0 +1,12 @@
+.git
+.github
+data/pdfs/*
+!data/pdfs/.gitkeep
+tests
+__pycache__
+*.pyc
+.venv
+venv
+.pytest_cache
+.env
+README.md
