@@ -14,7 +14,10 @@ class Settings(BaseSettings):
     ollama_model: str = "llama3.2:3b"
     ollama_timeout_seconds: float = 120.0
 
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+    # extra="ignore": .env is shared with docker-compose's own var substitution
+    # (DB_PORT/OLLAMA_PORT/API_PORT for host port overrides), which aren't
+    # app settings and shouldn't fail Settings validation.
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
 
 @lru_cache
