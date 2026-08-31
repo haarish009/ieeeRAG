@@ -1,3 +1,13 @@
+import os
+
+# Small chunks keep each page's distinctive marker text from being diluted by
+# shared filler in the embedding, which is what makes retrieval able to tell
+# pages apart below. Must be set before app.config.get_settings() is first
+# called, so this runs before any `from app...` import anywhere in the suite
+# (conftest.py is always collected before test modules).
+os.environ["CHUNK_SIZE"] = "400"
+os.environ["CHUNK_OVERLAP"] = "60"
+
 from pathlib import Path
 
 import asyncpg
@@ -5,14 +15,14 @@ import pytest
 import pytest_asyncio
 from fpdf import FPDF
 from pgvector.asyncpg import register_vector
-from testcontainers.postgres import PostgresContainer
+from testcontainers.community.postgres import PostgresContainer
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-# Each page pairs a lot of shared filler text with one distinctive marker, so
-# semantic + lexical search can still tell pages apart even though every page
-# is padded past the default chunk size.
-FILLER = "The quick brown fox jumps over the lazy dog near the wireless access point. " * 12
+# A little shared filler plus a distinctive, repeated marker per page. Enough
+# filler to force multiple chunks across 3 pages, but not so much that it
+# drowns out the marker in a small (384-dim) embedding model.
+FILLER = "The quick brown fox jumps over the lazy dog near the wireless access point. " * 3
 PAGE_MARKERS = {1: "ALPHA", 2: "GAMMA", 3: "BETA"}
 
 
@@ -23,7 +33,12 @@ def fixture_pdf_path(tmp_path_factory) -> str:
     for page_num in sorted(PAGE_MARKERS):
         marker = PAGE_MARKERS[page_num]
         pdf.add_page()
-        pdf.multi_cell(0, 10, f"{FILLER} Topic marker {marker} is the specific subject of this page. {FILLER}")
+        pdf.multi_cell(
+            0,
+            10,
+            f"{FILLER} Topic marker {marker} is the specific subject of this page. "
+            f"Topic marker {marker} appears throughout. {FILLER}",
+        )
 
     out_path = tmp_path_factory.mktemp("fixtures") / "sample.pdf"
     pdf.output(str(out_path))
